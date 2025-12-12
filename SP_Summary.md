@@ -8,13 +8,13 @@
 
 ## Overview
 
-Three optimized stored procedures have been created to provide comprehensive reporting on the Inquiry Module. All SPs use the single source table: **StudentAdmissionInquiryForm**.
+Three optimized stored procedures have been created to provide comprehensive reporting on the Inquiry Module. All SPs use **multi-table JOINs** to combine student inquiry data, basic info, parent information, and academic year lookups.
 
-| SP Name | Purpose | Output Columns | Use Case |
-|---------|---------|-----------------|----------|
-| SP_Report_GetInquiryBasicDetails | Student inquiry roster with personal info | 44 columns | Daily inquiry tracking, admission roster |
-| SP_Report_GetInquiryParentInformation | Parent & guardian profile data | 21 columns | Parent engagement, career partnerships |
-| SP_Report_GetInquiryComprehensiveData | All-in-one unified report | 55+ columns | Detailed case analysis, Excel export |
+| SP Name | Purpose | Output Columns | Primary Join Strategy | Use Case |
+|---------|---------|-----------------|----------------------|----------|
+| SP_Report_GetInquiryBasicDetails | Student inquiry roster with personal info | 44 columns | InquiryForm → BasicInfo (LEFT) → ParentInfo (LEFT) → AcademicYear (LEFT) | Daily inquiry tracking, admission roster |
+| SP_Report_GetInquiryParentInformation | Parent & guardian profile data | 21 columns | InquiryForm → BasicInfo (LEFT) → ParentInfo (INNER) → AcademicYear (LEFT) | Parent engagement, career partnerships |
+| SP_Report_GetInquiryComprehensiveData | All-in-one unified report | 55+ columns | InquiryForm → BasicInfo (LEFT) → ParentInfo (LEFT) → AcademicYear (LEFT) | Detailed case analysis, Excel export |
 
 ---
 
@@ -145,6 +145,15 @@ EXEC SP_Report_GetInquiryBasicDetails
 ### Data Source
 - **Primary Table:** StudentAdmissionInquiryForm
 
+### Data Source
+- **Primary Table:** StudentAdmissionInquiryForm (transaction records)
+- **Joined Tables:** StudentAdmissionBasicInfo (student master), StudentAdmissionParentInfo (parent details), AcademicYear (labels)
+- **Join Type:** LEFT JOINs (preserves inquiries without BasicInfo/ParentInfo)
+- **Join Conditions:**
+  - BasicInfo: `SAIF.InquiryNo = SABI.InquiryNo OR SAIF.AdmissionID = SABI.AdmissionID`
+  - ParentInfo: `COALESCE(SABI.AdmissionID, SAIF.AdmissionID) = SAPI.AdmissionID`
+  - AcademicYear: `COALESCE(SABI.AdmissionAcademicYearID, SAIF.AdmissionAcademicYearID) = AY.AcademicYearID`
+
 ### Output Format
 - **Order By:** InquiryDate DESC (most recent first)
 - **Result Type:** Flat table, API-ready JSON conversion
@@ -228,18 +237,22 @@ EXEC SP_Report_GetInquiryParentInformation
 ```
 
 ### Key Logic
-- **Auto-filters:** Only returns inquiries that have father OR mother information
+- **Join Strategy:** LEFT JOIN BasicInfo + INNER JOIN ParentInfo (ensures parent data exists)
+- **Auto-filters:** Only returns inquiries that have matching ParentInfo records
 - **Handles NULL:** Empty strings returned for missing parent data
 - **Parent Names:** Concatenated from FirstName + LastName with proper spacing
+- **COALESCE Fallback:** Uses BasicInfo AdmissionID first, falls back to InquiryForm AdmissionID for join
 
 ### Data Source
 - **Primary Table:** StudentAdmissionInquiryForm
-- **Note:** Future enhancement to link StudentAdmissionParentInfo table when available
+- **Joined Tables:** StudentAdmissionBasicInfo (LEFT), StudentAdmissionParentInfo (INNER - parent data required), AcademicYear (LEFT)
+- **Join Type:** INNER JOIN on ParentInfo ensures only inquiries with parent details are returned
+- **Note:** INNER JOIN on ParentInfo filters to records with parent/guardian information
 
 ### Output Format
 - **Order By:** InquiryDate DESC
 - **Result Type:** Flat table, API-ready
-- **Row Filter:** Only inquiries with parent data (automatic WHERE clause)
+- **Row Filter:** Only inquiries with parent info (automatic via INNER JOIN on ParentInfo)
 
 ---
 
@@ -335,12 +348,15 @@ EXEC SP_Report_GetInquiryComprehensiveData
 
 ### Data Source
 - **Primary Table:** StudentAdmissionInquiryForm
-- **Comprehensive:** Single table contains all inquiry data (no JOINs needed)
+- **Joined Tables:** StudentAdmissionBasicInfo (LEFT), StudentAdmissionParentInfo (LEFT), AcademicYear (LEFT)
+- **Comprehensive:** Joins all available tables to capture complete inquiry lifecycle
+- **LEFT JOINs:** Preserves inquiries without BasicInfo/ParentInfo while including available detail columns
 
 ### Output Format
 - **Order By:** InquiryDate DESC
 - **Result Type:** Flat table, optimized for Excel export and analysis
 - **Column Count:** 55+ columns providing complete inquiry lifecycle view
+- **Includes:** All student, parent, processing, and post-admission data in single result set
 
 ---
 
@@ -358,14 +374,14 @@ EXEC SP_Report_GetInquiryComprehensiveData
 - Conditions use proper **NULL checking** (ISNULL)
 
 ### Performance
-- All SPs use **single table** (StudentAdmissionInquiryForm) - no expensive JOINs
-- No **correlated subqueries** or scalar functions in SELECT
-- Proper **index candidates** for filtered columns:
-  - AdmissionAcademicYearID
-  - AdmissionGradeID
-  - InquiryDate
-  - InquiryStatus
-  - SchoolID
+- **Multi-table JOINs:** Optimized with LEFT/INNER joins to match available data
+- **No correlated subqueries** or scalar functions in SELECT
+- **Proper index candidates** for filtered columns:
+  - StudentAdmissionInquiryForm: AdmissionAcademicYearID, AdmissionGradeID, InquiryDate, InquiryStatus, SchoolID
+  - StudentAdmissionBasicInfo: AdmissionID, InquiryNo
+  - StudentAdmissionParentInfo: AdmissionID
+  - AcademicYear: AcademicYearID
+- **Recommended composite index:** `(AdmissionAcademicYearID, AdmissionGradeID, InquiryDate)` on StudentAdmissionInquiryForm
 
 ### NULL Handling
 - Column concatenation properly handles NULL values
@@ -395,8 +411,9 @@ EXEC SP_Report_GetInquiryComprehensiveData
 ✅ Daily inquiry dashboard  
 ✅ Admission roster reports  
 ✅ Observation/Interaction tracking  
-✅ Status-based filtering  
-✅ School branch reports  
+✅ Status-based filtering with student + address data
+✅ School branch reports with parent employment info
+✅ Multi-table data validation (confirms BasicInfo joins properly)
 
 ### Use SP2 (Parent Info) For:
 ✅ Parent communication campaigns  
@@ -404,6 +421,7 @@ EXEC SP_Report_GetInquiryComprehensiveData
 ✅ Parent engagement tracking  
 ✅ Government officer profiles  
 ✅ Staff family records  
+✅ Requires parent data present (INNER JOIN filters automatically)
 
 ### Use SP3 (Comprehensive) For:
 ✅ Complete case file generation  
@@ -411,18 +429,31 @@ EXEC SP_Report_GetInquiryComprehensiveData
 ✅ Intake form verification  
 ✅ Admission process audit  
 ✅ Student lifecycle tracking  
-✅ Excel exports for analysis  
+✅ Excel exports for analysis with all available data  
+✅ Includes EFT attendance and form submission pipeline
 
 ---
 
 ## 📝 Important Notes
 
-### Data Source
-- All 3 SPs query from **StudentAdmissionInquiryForm** table only
-- No external table dependencies
-- No schema changes required - uses existing columns
+### Data Source Summary - FINAL DESIGN
+All 3 SPs use **multi-table JOINs** with fallback logic:
 
-### Column Availability
+**Tables Involved:**
+1. **StudentAdmissionInquiryForm** (Primary) - All inquiry transaction data
+2. **StudentAdmissionBasicInfo** (LEFT JOIN) - Student master data (addresses, Aadhar, blood group)
+3. **StudentAdmissionParentInfo** (LEFT/INNER JOIN) - Parent/guardian details
+4. **AcademicYear** (LEFT JOIN) - Academic year labels
+
+**Join Logic:**
+- InquiryForm is the primary table (all records preserved via LEFT JOINs)
+- BasicInfo joined on: `InquiryNo = InquiryNo OR AdmissionID = AdmissionID`
+- ParentInfo joined on: `COALESCE(BasicInfo.AdmissionID, InquiryForm.AdmissionID)`
+- AcademicYear joined on: `COALESCE(BasicInfo.AdmissionAcademicYearID, InquiryForm.AdmissionAcademicYearID)`
+- ParentInformation SP uses **INNER JOIN** on ParentInfo (filters to records with parent data only)
+
+### Column Data Lineage
+The SPs pull data from multiple tables with intelligent fallback:
 The SPs use these actual columns from StudentAdmissionInquiryForm:
 ```
 InquiryNo, AdmissionID, InquiryDate, InquiryType, FirstName, LastName, 
@@ -445,39 +476,81 @@ CreatedBy, Createddatetime, Updatedby, Updateddatetime, CurrentSchoolCity,
 InquiryComment, InchargeComment, MiddlName, SchoolID
 ```
 
-### Audit Trail
-- All SPs include audit columns (CreatedBy, CreatedDateTime, UpdatedBy, UpdatedDateTime)
-- Timestamps show when records were created/modified
-- User IDs track who made changes
+## 🔗 Table Join Analysis
+
+### Join Strategy: MULTI-TABLE JOINS WITH FALLBACK LOGIC ✅
+
+**SP1 & SP3 (BasicDetails & Comprehensive):**
+```
+StudentAdmissionInquiryForm (PRIMARY)
+    ↓ LEFT JOIN (preserve all inquiries)
+    StudentAdmissionBasicInfo (student master: addresses, Aadhar, blood group)
+    ↓ LEFT JOIN (optional parent data)
+    StudentAdmissionParentInfo (parent/guardian details)
+    ↓ LEFT JOIN (optional academic year label)
+    AcademicYear (year labels)
+```
+
+**SP2 (ParentInformation):**
+```
+StudentAdmissionInquiryForm (PRIMARY)
+    ↓ LEFT JOIN (preserve all inquiries)
+    StudentAdmissionBasicInfo
+    ↓ INNER JOIN (REQUIRE parent info to exist)
+    StudentAdmissionParentInfo (filters to records WITH parent data)
+    ↓ LEFT JOIN (optional academic year label)
+    AcademicYear
+```
+
+### Benefits of Multi-Table JOIN Design:
+✅ **Data Completeness** - Captures student addresses, Aadhar, blood group from BasicInfo  
+✅ **Parent Details** - Access full parent/guardian data from ParentInfo (career, internship capability, etc.)  
+✅ **Academic Labels** - Year names instead of just IDs  
+✅ **Fallback Logic** - COALESCE ensures filters work even if one table lacks data  
+✅ **Student Name Fallback** - Uses BasicInfo name first, falls back to InquiryForm concatenation  
+✅ **No Data Loss** - LEFT JOINs preserve inquiries even without BasicInfo/ParentInfo matches  
+✅ **Parent Report Accuracy** - INNER JOIN on ParentInfo ensures parent report only includes records with parent details  
 
 ---
 
+## 🎯 Column Data Lineage - Updated for Final Multi-Table Design
 
 ---
 
+## 📊 DATA MAPPING & COLUMN LINEAGE - UPDATED FOR FINAL DESIGN
+
+### Data Source Summary - MULTI-TABLE DESIGN
+All 3 SPs query from **FOUR TABLES**:
+
+1. `StudentAdmissionInquiryForm` (PRIMARY - all inquiry transactions)
+2. `StudentAdmissionBasicInfo` (LEFT JOIN - student master data)
+3. `StudentAdmissionParentInfo` (LEFT/INNER JOIN - parent details)  
+4. `AcademicYear` (LEFT JOIN - year labels)
+
 ---
 
-## 📊 DATA MAPPING & COLUMN LINEAGE
-
-### Data Source Summary
-All 3 SPs query from a **SINGLE TABLE**: `StudentAdmissionInquiryForm`
-
-**No JOINs required** - all data is contained in this single table.
-
----
-
-## SP1: SP_Report_GetInquiryBasicDetails - Column Mapping
+## SP1: SP_Report_GetInquiryBasicDetails - Column Mapping - UPDATED
 
 | Output Column Name | Source Table | Source Column(s) | Data Type | Transformation |
 |-------------------|--------------|------------------|-----------|-----------------|
-| AcademicYearID | StudentAdmissionInquiryForm | AdmissionAcademicYearID | INT | ISNULL(..., 0) |
-| GradeID | StudentAdmissionInquiryForm | AdmissionGradeID | INT | ISNULL(..., 0) |
+| AcademicYearLabel | AcademicYear | AcademicYear | VARCHAR(20) | ISNULL(..., '') - from LEFT JOIN |
+| AcademicYearID | InquiryForm / BasicInfo | AdmissionAcademicYearID | INT | COALESCE(SABI, SAIF) - fallback to InquiryForm if BasicInfo missing |
+| GradeID | InquiryForm / BasicInfo | AdmissionGradeID | INT | COALESCE(SABI, SAIF) - fallback to InquiryForm if BasicInfo missing |
 | InquiryDate | StudentAdmissionInquiryForm | InquiryDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
-| StudentName | StudentAdmissionInquiryForm | FirstName + MiddlName + LastName | VARCHAR | Concatenate with proper spacing |
-| FSKAdmissionID | StudentAdmissionInquiryForm | AdmissionID | INT | ISNULL(..., 0) |
-| BirthDate | StudentAdmissionInquiryForm | BirthDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
-| Gender | StudentAdmissionInquiryForm | Gender | BIT | CASE: 1='Male', 0='Female', else='Not Specified' |
-| CurrentSchool | StudentAdmissionInquiryForm | CurrentSchoolName | VARCHAR(200) | ISNULL(..., '') |
+| StudentName | InquiryForm / BasicInfo | FirstName + LastName (BasicInfo) OR FirstName + MiddlName + LastName (InquiryForm) | VARCHAR | CASE: use BasicInfo name if exists, else concatenate InquiryForm name |
+| FSKAdmissionID | InquiryForm / BasicInfo | AdmissionID | INT | COALESCE(SABI, SAIF) - fallback to InquiryForm |
+| BirthDate | BasicInfo | BirthDate | DATE | CONVERT(VARCHAR(10), ..., 120) from BasicInfo |
+| Gender | BasicInfo | Gender | BIT | CASE from BasicInfo: 1='Male', 0='Female', else='Not Specified' |
+| BloodGroup | BasicInfo | BloodGroup | VARCHAR | ISNULL(..., '') from BasicInfo |
+| AadharCardNo | BasicInfo | AadharCardNo | VARCHAR | ISNULL(..., '') from BasicInfo |
+| Nationality | BasicInfo | Nationality | VARCHAR | ISNULL(..., '') from BasicInfo |
+| CurrentSchool | InquiryForm | CurrentSchoolName | VARCHAR(200) | ISNULL(..., '') |
+| PresentCity | BasicInfo | CurrentCity | VARCHAR | ISNULL(..., '') from BasicInfo |
+| PresentState | BasicInfo | CurrentState | VARCHAR | ISNULL(..., '') from BasicInfo |
+| PermanentCity | BasicInfo | PermanentCity | VARCHAR | ISNULL(..., '') from BasicInfo |
+| PermanentState | BasicInfo | PermanentState | VARCHAR | ISNULL(..., '') from BasicInfo |
+| SchoolUID | BasicInfo | StudentUID | VARCHAR | ISNULL(..., '') from BasicInfo |
+| SchoolDISECode | BasicInfo | SchoolDISECode | VARCHAR | ISNULL(..., '') from BasicInfo |
 | HasSibling | StudentAdmissionInquiryForm | IsSibling | BIT | CASE: 1='Yes', 0='No' |
 | SiblingRollNo | StudentAdmissionInquiryForm | SiblingRollNo | VARCHAR(100) | ISNULL(..., '') |
 | IsParentWorkingAtFS | StudentAdmissionInquiryForm | IsParentWorkingAtFS | INT | CASE: 1='Yes', 0='No' |
@@ -508,43 +581,63 @@ All 3 SPs query from a **SINGLE TABLE**: `StudentAdmissionInquiryForm`
 | UpdatedDateTime | StudentAdmissionInquiryForm | Updateddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
 
 **Total Columns: 44**  
-**Source Tables: 1 (StudentAdmissionInquiryForm)**
+**Source Tables: 4 (StudentAdmissionInquiryForm + StudentAdmissionBasicInfo + StudentAdmissionParentInfo + AcademicYear)**  
+**Join Type: LEFT JOINs (preserve all inquiries)**
 
 ---
 
-## SP2: SP_Report_GetInquiryParentInformation - Column Mapping
+## SP2: SP_Report_GetInquiryParentInformation - Column Mapping - UPDATED
 
 | Output Column Name | Source Table | Source Column(s) | Data Type | Transformation |
 |-------------------|--------------|------------------|-----------|-----------------|
-| AcademicYearID | StudentAdmissionInquiryForm | AdmissionAcademicYearID | INT | ISNULL(..., 0) |
-| GradeID | StudentAdmissionInquiryForm | AdmissionGradeID | INT | ISNULL(..., 0) |
-| InquiryDate | StudentAdmissionInquiryForm | InquiryDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
-| StudentName | StudentAdmissionInquiryForm | FirstName + MiddlName + LastName | VARCHAR | Concatenate with proper spacing |
-| FSKAdmissionID | StudentAdmissionInquiryForm | AdmissionID | INT | ISNULL(..., 0) |
-| FatherName | StudentAdmissionInquiryForm | FatherFirstName + FatherLastName | VARCHAR(50) | Concatenate with proper spacing |
-| FatherMobile | StudentAdmissionInquiryForm | FatherMobileNo | VARCHAR(50) | ISNULL(..., '') |
-| FatherEmail | StudentAdmissionInquiryForm | FatherEmailID | VARCHAR(100) | ISNULL(..., '') |
-| MotherName | StudentAdmissionInquiryForm | MotherFirstName + MotherLastName | VARCHAR(50) | Concatenate with proper spacing |
-| MotherMobile | StudentAdmissionInquiryForm | MotherMobileNo | VARCHAR(50) | ISNULL(..., '') |
-| MotherEmail | StudentAdmissionInquiryForm | MotherEmailID | VARCHAR(100) | ISNULL(..., '') |
-| IsParentGovtOfficer | StudentAdmissionInquiryForm | IsParentGovtOfficer | BIT | CASE: 1='Yes', 0='No' |
-| GovtOfficerParent | StudentAdmissionInquiryForm | IsGovtOfficerFatherMother | VARCHAR(50) | ISNULL(..., '') |
-| GovtDesignation | StudentAdmissionInquiryForm | GovtOfficerDesignation | VARCHAR(50) | ISNULL(..., '') |
-| IsParentStaffMember | StudentAdmissionInquiryForm | IsParentWorkingAtFS | INT | CASE: 1='Yes', 0='No' |
-| StaffName | StudentAdmissionInquiryForm | StaffNameWorkingAtFS | VARCHAR(200) | ISNULL(..., '') |
-| CurrentSchool | StudentAdmissionInquiryForm | CurrentSchoolName | VARCHAR(200) | ISNULL(..., '') |
-| InquiryStatus | StudentAdmissionInquiryForm | InquiryStatus | VARCHAR(50) | ISNULL(..., '') |
-| CreatedBy | StudentAdmissionInquiryForm | CreatedBy | INT | ISNULL(..., 0) |
-| CreatedDateTime | StudentAdmissionInquiryForm | Createddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
-| UpdatedBy | StudentAdmissionInquiryForm | Updatedby | INT | ISNULL(..., 0) |
-| UpdatedDateTime | StudentAdmissionInquiryForm | Updateddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
+| AcademicYearLabel | AcademicYear | AcademicYear | VARCHAR(20) | ISNULL(..., '') - from LEFT JOIN |
+| AcademicYearID | InquiryForm / BasicInfo | AdmissionAcademicYearID | INT | COALESCE(SABI, SAIF) - fallback to InquiryForm if BasicInfo missing |
+| GradeID | InquiryForm / BasicInfo | AdmissionGradeID | INT | COALESCE(SABI, SAIF) - fallback to InquiryForm if BasicInfo missing |
+| InquiryDate | InquiryForm | InquiryDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| StudentName | InquiryForm / BasicInfo | FirstName + LastName (BasicInfo) OR FirstName + MiddlName + LastName (InquiryForm) | VARCHAR | CASE: use BasicInfo name if exists, else concatenate InquiryForm name |
+| FSKAdmissionID | InquiryForm / BasicInfo | AdmissionID | INT | COALESCE(SABI, SAIF) - fallback to InquiryForm |
+| FatherName | ParentInfo | FatherFirstName + FatherLastName | VARCHAR | Concatenate from ParentInfo table |
+| FatherBirthDate | ParentInfo | FatherBirthDate | DATE | CONVERT(VARCHAR(10), ..., 120) from ParentInfo |
+| FatherMobile | ParentInfo | FatherMobileNo | VARCHAR | ISNULL(..., '') from ParentInfo |
+| FatherEmail | ParentInfo | FatherEmailID | VARCHAR | ISNULL(..., '') from ParentInfo |
+| FatherQualification | ParentInfo | FatherQualification | VARCHAR | ISNULL(..., '') from ParentInfo |
+| FatherOccupation | ParentInfo | FatherOccupation | VARCHAR | ISNULL(..., '') from ParentInfo |
+| FatherOrganization | ParentInfo | FatherOccupationOrganization | VARCHAR | ISNULL(..., '') from ParentInfo |
+| FatherCanOfferInternship | ParentInfo | FatherCanOfferInternship | VARCHAR | ISNULL(..., '') from ParentInfo |
+| FatherWorkplaceInfo | ParentInfo | FatherWorkplaceInfo | VARCHAR | ISNULL(..., '') from ParentInfo |
+| MotherName | ParentInfo | MotherFirstName + MotherLastName | VARCHAR | Concatenate from ParentInfo table |
+| MotherBirthDate | ParentInfo | MotherBirthDate | DATE | CONVERT(VARCHAR(10), ..., 120) from ParentInfo |
+| MotherMobile | ParentInfo | MotherMobileNo | VARCHAR | ISNULL(..., '') from ParentInfo |
+| MotherEmail | ParentInfo | MotherEmailID | VARCHAR | ISNULL(..., '') from ParentInfo |
+| MotherQualification | ParentInfo | MotherQualification | VARCHAR | ISNULL(..., '') from ParentInfo |
+| MotherOccupation | ParentInfo | MotherOccupation | VARCHAR | ISNULL(..., '') from ParentInfo |
+| MotherOrganization | ParentInfo | MotherOccupationOrganization | VARCHAR | ISNULL(..., '') from ParentInfo |
+| MotherCanOfferInternship | ParentInfo | MotherCanOfferInternship | VARCHAR | ISNULL(..., '') from ParentInfo |
+| MotherWorkplaceInfo | ParentInfo | MotherWorkplaceInfo | VARCHAR | ISNULL(..., '') from ParentInfo |
+| GuardianName | ParentInfo | GuardianFirstName + GuardianLastName | VARCHAR | Concatenate from ParentInfo table |
+| GuardianRelation | ParentInfo | GuardianRelationwithChild | VARCHAR | ISNULL(..., '') from ParentInfo |
+| GuardianMobile | ParentInfo | GuardianMobileNo | VARCHAR | ISNULL(..., '') from ParentInfo |
+| GuardianEmail | ParentInfo | GuardianEmailID | VARCHAR | ISNULL(..., '') from ParentInfo |
+| GuardianOccupation | ParentInfo | GuardianOccupation | VARCHAR | ISNULL(..., '') from ParentInfo |
+| GuardianCanOfferInternship | ParentInfo | GuardianCanOfferInternship | VARCHAR | ISNULL(..., '') from ParentInfo |
+| IsParentStaffMember | InquiryForm | IsParentWorkingAtFS | INT | CASE: 1='Yes', 0='No' |
+| StaffName | InquiryForm | StaffNameWorkingAtFS | VARCHAR(200) | ISNULL(..., '') |
+| IsParentDivorced | ParentInfo | IsParentDivorced | BIT | CASE from ParentInfo: 1='Yes', 0='No' |
+| IsChildAdopted | ParentInfo | IsChildAdopted | BIT | CASE from ParentInfo: 1='Yes', 0='No' |
+| IsParentLocalGuardian | ParentInfo | IsParentLocalGuardian | BIT | CASE from ParentInfo: 1='Yes', 0='No' |
+| InquiryStatus | InquiryForm | InquiryStatus | VARCHAR(50) | ISNULL(..., '') |
+| CreatedBy | ParentInfo | CreatedBy | INT | ISNULL(..., 0) from ParentInfo |
+| CreatedDateTime | ParentInfo | CreatedDateTime | DATETIME | CONVERT(VARCHAR(19), ..., 120) from ParentInfo |
+| UpdatedBy | ParentInfo | UpdatedBy | INT | ISNULL(..., 0) from ParentInfo |
+| UpdatedDateTime | ParentInfo | UpdatedDateTime | DATETIME | CONVERT(VARCHAR(19), ..., 120) from ParentInfo |
 
-**Total Columns: 21**  
-**Source Tables: 1 (StudentAdmissionInquiryForm)**
+**Total Columns: 41**  
+**Source Tables: 4 (StudentAdmissionInquiryForm + StudentAdmissionBasicInfo + StudentAdmissionParentInfo + AcademicYear)**  
+**Join Type: LEFT/INNER JOINs (INNER JOIN on ParentInfo filters to records WITH parent data)**
 
 ---
 
-## SP3: SP_Report_GetInquiryComprehensiveData - Column Mapping
+## SP3: SP_Report_GetInquiryComprehensiveData - Column Mapping - UPDATED
 
 | Output Column Name | Source Table | Source Column(s) | Data Type | Transformation |
 |-------------------|--------------|------------------|-----------|-----------------|
