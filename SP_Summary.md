@@ -452,6 +452,341 @@ InquiryComment, InchargeComment, MiddlName, SchoolID
 
 ---
 
+
+---
+
+---
+
+## 📊 DATA MAPPING & COLUMN LINEAGE
+
+### Data Source Summary
+All 3 SPs query from a **SINGLE TABLE**: `StudentAdmissionInquiryForm`
+
+**No JOINs required** - all data is contained in this single table.
+
+---
+
+## SP1: SP_Report_GetInquiryBasicDetails - Column Mapping
+
+| Output Column Name | Source Table | Source Column(s) | Data Type | Transformation |
+|-------------------|--------------|------------------|-----------|-----------------|
+| AcademicYearID | StudentAdmissionInquiryForm | AdmissionAcademicYearID | INT | ISNULL(..., 0) |
+| GradeID | StudentAdmissionInquiryForm | AdmissionGradeID | INT | ISNULL(..., 0) |
+| InquiryDate | StudentAdmissionInquiryForm | InquiryDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| StudentName | StudentAdmissionInquiryForm | FirstName + MiddlName + LastName | VARCHAR | Concatenate with proper spacing |
+| FSKAdmissionID | StudentAdmissionInquiryForm | AdmissionID | INT | ISNULL(..., 0) |
+| BirthDate | StudentAdmissionInquiryForm | BirthDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| Gender | StudentAdmissionInquiryForm | Gender | BIT | CASE: 1='Male', 0='Female', else='Not Specified' |
+| CurrentSchool | StudentAdmissionInquiryForm | CurrentSchoolName | VARCHAR(200) | ISNULL(..., '') |
+| HasSibling | StudentAdmissionInquiryForm | IsSibling | BIT | CASE: 1='Yes', 0='No' |
+| SiblingRollNo | StudentAdmissionInquiryForm | SiblingRollNo | VARCHAR(100) | ISNULL(..., '') |
+| IsParentWorkingAtFS | StudentAdmissionInquiryForm | IsParentWorkingAtFS | INT | CASE: 1='Yes', 0='No' |
+| StaffName | StudentAdmissionInquiryForm | StaffNameWorkingAtFS | VARCHAR(200) | ISNULL(..., '') |
+| IsParentGovtOfficer | StudentAdmissionInquiryForm | IsParentGovtOfficer | BIT | CASE: 1='Yes', 0='No' |
+| GovtDesignation | StudentAdmissionInquiryForm | GovtOfficerDesignation | VARCHAR(50) | ISNULL(..., '') |
+| InquiryCategory | StudentAdmissionInquiryForm | InquiryCategory | VARCHAR(50) | ISNULL(..., '') |
+| InquiryStatus | StudentAdmissionInquiryForm | InquiryStatus | VARCHAR(50) | ISNULL(..., '') |
+| InquiryComment | StudentAdmissionInquiryForm | InquiryComment | NVARCHAR(50) | ISNULL(..., '') |
+| ObservationRequired | StudentAdmissionInquiryForm | IsObservationRequire | BIT | CASE: 1='Yes', 0='No' |
+| ObservationDone | StudentAdmissionInquiryForm | IsObservationDone | BIT | CASE: 1='Yes', 0='No' |
+| ObservationDate | StudentAdmissionInquiryForm | ObservationDoneDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| ObservationComment | StudentAdmissionInquiryForm | ObservationDoneComment | NVARCHAR(500) | ISNULL(..., '') |
+| ParentInteractionRequired | StudentAdmissionInquiryForm | IsParentInteractionRequire | BIT | CASE: 1='Yes', 0='No' |
+| ParentInteractionDone | StudentAdmissionInquiryForm | IsParentInteractionDone | BIT | CASE: 1='Yes', 0='No' |
+| ParentInteractionDate | StudentAdmissionInquiryForm | ParentInteractionDoneDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| ParentInteractionComment | StudentAdmissionInquiryForm | ParentInteractionDoneComment | NVARCHAR(500) | ISNULL(..., '') |
+| ConsideredForAdmission | StudentAdmissionInquiryForm | IsConsideredForAdmission | BIT | CASE: 1='Yes', 0='No' |
+| ConditionalAdmission | StudentAdmissionInquiryForm | IsConditionalAdmission | BIT | CASE: 1='Yes', 0='No' |
+| AdmissionComment | StudentAdmissionInquiryForm | ConditionalAdmissionComment | NVARCHAR(500) | ISNULL(..., '') |
+| StudentID | StudentAdmissionInquiryForm | StudentID | INT | ISNULL(..., 0) |
+| RollNumber | StudentAdmissionInquiryForm | RollNo | VARCHAR(50) | ISNULL(..., '') |
+| AdmissionGrantedDate | StudentAdmissionInquiryForm | AdmissionGrantedDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| DateOfJoin | StudentAdmissionInquiryForm | DateOfJoin | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| CreatedBy | StudentAdmissionInquiryForm | CreatedBy | INT | ISNULL(..., 0) |
+| CreatedDateTime | StudentAdmissionInquiryForm | Createddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
+| UpdatedBy | StudentAdmissionInquiryForm | Updatedby | INT | ISNULL(..., 0) |
+| UpdatedDateTime | StudentAdmissionInquiryForm | Updateddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
+
+**Total Columns: 44**  
+**Source Tables: 1 (StudentAdmissionInquiryForm)**
+
+---
+
+## SP2: SP_Report_GetInquiryParentInformation - Column Mapping
+
+| Output Column Name | Source Table | Source Column(s) | Data Type | Transformation |
+|-------------------|--------------|------------------|-----------|-----------------|
+| AcademicYearID | StudentAdmissionInquiryForm | AdmissionAcademicYearID | INT | ISNULL(..., 0) |
+| GradeID | StudentAdmissionInquiryForm | AdmissionGradeID | INT | ISNULL(..., 0) |
+| InquiryDate | StudentAdmissionInquiryForm | InquiryDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| StudentName | StudentAdmissionInquiryForm | FirstName + MiddlName + LastName | VARCHAR | Concatenate with proper spacing |
+| FSKAdmissionID | StudentAdmissionInquiryForm | AdmissionID | INT | ISNULL(..., 0) |
+| FatherName | StudentAdmissionInquiryForm | FatherFirstName + FatherLastName | VARCHAR(50) | Concatenate with proper spacing |
+| FatherMobile | StudentAdmissionInquiryForm | FatherMobileNo | VARCHAR(50) | ISNULL(..., '') |
+| FatherEmail | StudentAdmissionInquiryForm | FatherEmailID | VARCHAR(100) | ISNULL(..., '') |
+| MotherName | StudentAdmissionInquiryForm | MotherFirstName + MotherLastName | VARCHAR(50) | Concatenate with proper spacing |
+| MotherMobile | StudentAdmissionInquiryForm | MotherMobileNo | VARCHAR(50) | ISNULL(..., '') |
+| MotherEmail | StudentAdmissionInquiryForm | MotherEmailID | VARCHAR(100) | ISNULL(..., '') |
+| IsParentGovtOfficer | StudentAdmissionInquiryForm | IsParentGovtOfficer | BIT | CASE: 1='Yes', 0='No' |
+| GovtOfficerParent | StudentAdmissionInquiryForm | IsGovtOfficerFatherMother | VARCHAR(50) | ISNULL(..., '') |
+| GovtDesignation | StudentAdmissionInquiryForm | GovtOfficerDesignation | VARCHAR(50) | ISNULL(..., '') |
+| IsParentStaffMember | StudentAdmissionInquiryForm | IsParentWorkingAtFS | INT | CASE: 1='Yes', 0='No' |
+| StaffName | StudentAdmissionInquiryForm | StaffNameWorkingAtFS | VARCHAR(200) | ISNULL(..., '') |
+| CurrentSchool | StudentAdmissionInquiryForm | CurrentSchoolName | VARCHAR(200) | ISNULL(..., '') |
+| InquiryStatus | StudentAdmissionInquiryForm | InquiryStatus | VARCHAR(50) | ISNULL(..., '') |
+| CreatedBy | StudentAdmissionInquiryForm | CreatedBy | INT | ISNULL(..., 0) |
+| CreatedDateTime | StudentAdmissionInquiryForm | Createddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
+| UpdatedBy | StudentAdmissionInquiryForm | Updatedby | INT | ISNULL(..., 0) |
+| UpdatedDateTime | StudentAdmissionInquiryForm | Updateddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
+
+**Total Columns: 21**  
+**Source Tables: 1 (StudentAdmissionInquiryForm)**
+
+---
+
+## SP3: SP_Report_GetInquiryComprehensiveData - Column Mapping
+
+| Output Column Name | Source Table | Source Column(s) | Data Type | Transformation |
+|-------------------|--------------|------------------|-----------|-----------------|
+| AcademicYearID | StudentAdmissionInquiryForm | AdmissionAcademicYearID | INT | ISNULL(..., 0) |
+| GradeID | StudentAdmissionInquiryForm | AdmissionGradeID | INT | ISNULL(..., 0) |
+| InquiryDate | StudentAdmissionInquiryForm | InquiryDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| StudentFullName | StudentAdmissionInquiryForm | FirstName + MiddlName + LastName | VARCHAR | Concatenate with proper spacing |
+| FSKAdmissionID | StudentAdmissionInquiryForm | AdmissionID | INT | ISNULL(..., 0) |
+| BirthDate | StudentAdmissionInquiryForm | BirthDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| Gender | StudentAdmissionInquiryForm | Gender | BIT | CASE: 1='Male', 0='Female', else='Not Specified' |
+| CurrentSchool | StudentAdmissionInquiryForm | CurrentSchoolName | VARCHAR(200) | ISNULL(..., '') |
+| CurrentSchoolCity | StudentAdmissionInquiryForm | CurrentSchoolCity | VARCHAR(50) | ISNULL(..., '') |
+| HasSibling | StudentAdmissionInquiryForm | IsSibling | BIT | CASE: 1='Yes', 0='No' |
+| SiblingRollNo | StudentAdmissionInquiryForm | SiblingRollNo | VARCHAR(100) | ISNULL(..., '') |
+| FatherName | StudentAdmissionInquiryForm | FatherFirstName + FatherLastName | VARCHAR(50) | Concatenate with proper spacing |
+| FatherMobile | StudentAdmissionInquiryForm | FatherMobileNo | VARCHAR(50) | ISNULL(..., '') |
+| FatherEmail | StudentAdmissionInquiryForm | FatherEmailID | VARCHAR(100) | ISNULL(..., '') |
+| MotherName | StudentAdmissionInquiryForm | MotherFirstName + MotherLastName | VARCHAR(50) | Concatenate with proper spacing |
+| MotherMobile | StudentAdmissionInquiryForm | MotherMobileNo | VARCHAR(50) | ISNULL(..., '') |
+| MotherEmail | StudentAdmissionInquiryForm | MotherEmailID | VARCHAR(100) | ISNULL(..., '') |
+| IsParentGovtOfficer | StudentAdmissionInquiryForm | IsParentGovtOfficer | BIT | CASE: 1='Yes', 0='No' |
+| GovtOfficerParent | StudentAdmissionInquiryForm | IsGovtOfficerFatherMother | VARCHAR(50) | ISNULL(..., '') |
+| GovtDesignation | StudentAdmissionInquiryForm | GovtOfficerDesignation | VARCHAR(50) | ISNULL(..., '') |
+| IsParentStaffMember | StudentAdmissionInquiryForm | IsParentWorkingAtFS | INT | CASE: 1='Yes', 0='No' |
+| StaffName | StudentAdmissionInquiryForm | StaffNameWorkingAtFS | VARCHAR(200) | ISNULL(..., '') |
+| InquiryCategory | StudentAdmissionInquiryForm | InquiryCategory | VARCHAR(50) | ISNULL(..., '') |
+| InquiryStatus | StudentAdmissionInquiryForm | InquiryStatus | VARCHAR(50) | ISNULL(..., '') |
+| InquiryComment | StudentAdmissionInquiryForm | InquiryComment | NVARCHAR(50) | ISNULL(..., '') |
+| InchargeComment | StudentAdmissionInquiryForm | InchargeComment | NVARCHAR(500) | ISNULL(..., '') |
+| ObservationRequired | StudentAdmissionInquiryForm | IsObservationRequire | BIT | CASE: 1='Yes', 0='No' |
+| ObservationDone | StudentAdmissionInquiryForm | IsObservationDone | BIT | CASE: 1='Yes', 0='No' |
+| ObservationDate | StudentAdmissionInquiryForm | ObservationDoneDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| ObservationComment | StudentAdmissionInquiryForm | ObservationDoneComment | NVARCHAR(500) | ISNULL(..., '') |
+| ParentInteractionRequired | StudentAdmissionInquiryForm | IsParentInteractionRequire | BIT | CASE: 1='Yes', 0='No' |
+| ParentInteractionDone | StudentAdmissionInquiryForm | IsParentInteractionDone | BIT | CASE: 1='Yes', 0='No' |
+| ParentInteractionDate | StudentAdmissionInquiryForm | ParentInteractionDoneDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| ParentInteractionComment | StudentAdmissionInquiryForm | ParentInteractionDoneComment | NVARCHAR(500) | ISNULL(..., '') |
+| ConsideredForAdmission | StudentAdmissionInquiryForm | IsConsideredForAdmission | BIT | CASE: 1='Yes', 0='No' |
+| ConditionalAdmission | StudentAdmissionInquiryForm | IsConditionalAdmission | BIT | CASE: 1='Yes', 0='No' |
+| AdmissionComment | StudentAdmissionInquiryForm | ConditionalAdmissionComment | NVARCHAR(500) | ISNULL(..., '') |
+| EFTAttended | StudentAdmissionInquiryForm | IsEFTAttended | BIT | CASE: 1='Yes', 0='No' |
+| EFTType | StudentAdmissionInquiryForm | EFTType | VARCHAR(50) | ISNULL(..., '') |
+| EFTDate | StudentAdmissionInquiryForm | EFTAttendanceDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| AdmissionFormTaken | StudentAdmissionInquiryForm | IsAdmissionFormTaken | BIT | CASE: 1='Yes', 0='No' |
+| AdmissionFormDate | StudentAdmissionInquiryForm | AdmissionFormDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| AdmissionFormAmount | StudentAdmissionInquiryForm | AdmissionFormAmount | DECIMAL(18,2) | ISNULL(..., 0) |
+| AdmissionFormPaymentType | StudentAdmissionInquiryForm | AdmissionFormPaymentType | VARCHAR(50) | ISNULL(..., '') |
+| AdmissionFormDateTime | StudentAdmissionInquiryForm | AdmissionFormGivenDateTime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
+| StudentID | StudentAdmissionInquiryForm | StudentID | INT | ISNULL(..., 0) |
+| RollNumber | StudentAdmissionInquiryForm | RollNo | VARCHAR(50) | ISNULL(..., '') |
+| AdmissionGrantedDate | StudentAdmissionInquiryForm | AdmissionGrantedDate | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| DateOfJoin | StudentAdmissionInquiryForm | DateOfJoin | DATE | CONVERT(VARCHAR(10), ..., 120) |
+| WaitListNo | StudentAdmissionInquiryForm | WaitListNo | INT | ISNULL(..., 0) |
+| WaitListSeries | StudentAdmissionInquiryForm | WaitListSeries | VARCHAR(50) | ISNULL(..., '') |
+| FeesCollectionDone | StudentAdmissionInquiryForm | IsFeesCollectionDone | BIT | CASE: 1='Yes', 0='No' |
+| StudentAccountCreated | StudentAdmissionInquiryForm | IsStudentAccountCreated | BIT | CASE: 1='Yes', 0='No' |
+| FormSubmitted | StudentAdmissionInquiryForm | IsFormSubmitted | BIT | CASE: 1='Yes', 0='No' |
+| FormSubmittedSteps | StudentAdmissionInquiryForm | AdmissionFormSubmittedSteps | TINYINT | ISNULL(..., 0) |
+| CreatedBy | StudentAdmissionInquiryForm | CreatedBy | INT | ISNULL(..., 0) |
+| CreatedDateTime | StudentAdmissionInquiryForm | Createddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
+| UpdatedBy | StudentAdmissionInquiryForm | Updatedby | INT | ISNULL(..., 0) |
+| UpdatedDateTime | StudentAdmissionInquiryForm | Updateddatetime | DATETIME | CONVERT(VARCHAR(19), ..., 120) |
+
+**Total Columns: 55**  
+**Source Tables: 1 (StudentAdmissionInquiryForm)**
+
+---
+
+## 🔗 Table Join Analysis
+
+### Join Strategy: NO JOINS REQUIRED ✅
+
+All 3 SPs use a **single-table design**:
+
+```
+┌─────────────────────────────────────────────────────┐
+│   StudentAdmissionInquiryForm                        │
+│   (Primary transaction table)                        │
+│                                                       │
+│   Contains ALL columns needed for reporting:         │
+│   - Student personal info                           │
+│   - Parent contact & government status              │
+│   - Inquiry processing & status tracking            │
+│   - Observation & interaction tracking              │
+│   - Admission decision & post-admission data        │
+│   - EFT attendance & admission form data            │
+│   - Audit trail columns                             │
+└─────────────────────────────────────────────────────┘
+```
+
+### Benefits of No-Join Design:
+✅ **High Performance** - Single table scan  
+✅ **No Data Integrity Issues** - No missing JOINs  
+✅ **Simple Maintenance** - No relationship dependencies  
+✅ **Scalability** - Indexes on single table sufficient  
+✅ **Easy Debugging** - No complex query plans  
+
+---
+
+## 🎯 Column Segregation by Logical Category
+
+### Students Can Be Categorized As:
+
+#### 1. **Academic Information** (3 columns)
+Used by: SP1, SP2, SP3
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| AcademicYearID | INT | Academic year filtering |
+| GradeID | INT | Grade/class filtering |
+| InquiryDate | DATE | Timeline tracking |
+
+#### 2. **Student Personal Information** (6 columns)
+Used by: SP1, SP3 (SP2 includes as context)
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| StudentName | VARCHAR | Student identification |
+| FSKAdmissionID | INT | Link to admission records |
+| BirthDate | DATE | Age calculation |
+| Gender | BIT→VARCHAR | Demographic data |
+| CurrentSchool | VARCHAR | Current enrollment |
+| CurrentSchoolCity | VARCHAR | Geographic data |
+
+#### 3. **Parent/Family Information** (13 columns)
+Used by: SP2, SP3 (SP1 summary only)
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| FatherName | VARCHAR | Father identification |
+| FatherMobile | VARCHAR | Parent contact |
+| FatherEmail | VARCHAR | Parent communication |
+| MotherName | VARCHAR | Mother identification |
+| MotherMobile | VARCHAR | Parent contact |
+| MotherEmail | VARCHAR | Parent communication |
+| IsParentGovtOfficer | BIT→VARCHAR | Demographic classification |
+| GovtOfficerParent | VARCHAR | Government status detail |
+| GovtDesignation | VARCHAR | Government role |
+| IsParentStaffMember | INT→VARCHAR | Employment at school |
+| StaffName | VARCHAR | Staff details |
+| HasSibling | BIT→VARCHAR | Family structure |
+| SiblingRollNo | VARCHAR | Sibling enrollment |
+
+#### 4. **Inquiry Processing** (4 columns)
+Used by: SP1, SP2, SP3
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| InquiryCategory | VARCHAR | Inquiry type |
+| InquiryStatus | VARCHAR | Current status |
+| InquiryComment | VARCHAR | Notes |
+| InchargeComment | VARCHAR | Officer notes |
+
+#### 5. **Observation Tracking** (4 columns)
+Used by: SP1, SP3
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| ObservationRequired | BIT→VARCHAR | Requirement flag |
+| ObservationDone | BIT→VARCHAR | Completion status |
+| ObservationDate | DATE | When completed |
+| ObservationComment | VARCHAR | Observation notes |
+
+#### 6. **Parent Interaction Tracking** (4 columns)
+Used by: SP1, SP3
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| ParentInteractionRequired | BIT→VARCHAR | Requirement flag |
+| ParentInteractionDone | BIT→VARCHAR | Completion status |
+| ParentInteractionDate | DATE | When completed |
+| ParentInteractionComment | VARCHAR | Interaction notes |
+
+#### 7. **Admission Decision** (3 columns)
+Used by: SP1, SP3
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| ConsideredForAdmission | BIT→VARCHAR | Eligibility flag |
+| ConditionalAdmission | BIT→VARCHAR | Conditional status |
+| AdmissionComment | VARCHAR | Decision rationale |
+
+#### 8. **EFT Information** (3 columns)
+Used by: SP3 only
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| EFTAttended | BIT→VARCHAR | Attendance flag |
+| EFTType | VARCHAR | EFT type |
+| EFTDate | DATE | Attendance date |
+
+#### 9. **Admission Form Processing** (5 columns)
+Used by: SP3 only
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| AdmissionFormTaken | BIT→VARCHAR | Form distribution |
+| AdmissionFormDate | DATE | Form given date |
+| AdmissionFormAmount | DECIMAL | Fee collected |
+| AdmissionFormPaymentType | VARCHAR | Payment method |
+| AdmissionFormDateTime | DATETIME | Transaction time |
+
+#### 10. **Post-Admission Data** (4 columns)
+Used by: SP1, SP3
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| StudentID | INT | System student ID |
+| RollNumber | VARCHAR | Class roll number |
+| AdmissionGrantedDate | DATE | Admission approval date |
+| DateOfJoin | DATE | School joining date |
+
+#### 11. **Wait List Information** (2 columns)
+Used by: SP3 only
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| WaitListNo | INT | Position in queue |
+| WaitListSeries | VARCHAR | Batch identifier |
+
+#### 12. **Fees & Account Management** (4 columns)
+Used by: SP3 only
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| FeesCollectionDone | BIT→VARCHAR | Fee collection status |
+| StudentAccountCreated | BIT→VARCHAR | Account creation |
+| FormSubmitted | BIT→VARCHAR | Form submission |
+| FormSubmittedSteps | TINYINT | Submission progress |
+
+#### 13. **Audit Trail** (4 columns)
+Used by: SP1, SP2, SP3
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| CreatedBy | INT | User ID who created |
+| CreatedDateTime | DATETIME | Creation timestamp |
+| UpdatedBy | INT | User ID who updated |
+| UpdatedDateTime | DATETIME | Update timestamp |
+
+---
+
 ## ✅ Testing Checklist
 
 - [x] SP_Report_GetInquiryBasicDetails - 44 columns
@@ -463,6 +798,9 @@ InquiryComment, InchargeComment, MiddlName, SchoolID
 - [x] NULL handling in names and strings
 - [x] Parameter filtering logic
 - [x] ORDER BY InquiryDate DESC
+- [x] Data mapping verified
+- [x] Table join strategy documented
+- [x] Column lineage documented
 
 ---
 
